@@ -5,6 +5,7 @@ interface JobCellProps {
   companyLogo?: string
   fitScore?: string
   url?: string
+  skills?: string[]
 }
 
 interface CourseCellProps {
@@ -47,6 +48,7 @@ export function JobCell({
   companyLogo,
   fitScore,
   url,
+  skills,
 }: JobCellProps) {
   return (
     <div className="desktop-cell">
@@ -61,6 +63,13 @@ export function JobCell({
         <a className="cell-link" href={url} target="_blank" rel="noreferrer">
           Open job
         </a>
+      ) : null}
+      {skills && skills.length > 0 ? (
+        <div className="cell-skills">
+          {skills.map((skill, i) => (
+            <span key={i} className="skill-tag">{skill}</span>
+          ))}
+        </div>
       ) : null}
     </div>
   )
@@ -87,6 +96,55 @@ export function CourseCell({
       {url ? (
         <a className="cell-link" href={url} target="_blank" rel="noreferrer">
           Open course
+        </a>
+      ) : null}
+    </div>
+  )
+}
+
+interface SalaryCellProps {
+  jobTitle: string
+  location: string
+  minSalary: string
+  avgSalary: string
+  maxSalary: string
+  currency: string
+}
+
+export function SalaryCell({
+  jobTitle,
+  location,
+  minSalary,
+  avgSalary,
+  maxSalary,
+  currency,
+}: SalaryCellProps) {
+  const fmt = (v: string) => (v === 'n/a' ? v : `${currency} ${Number(v).toLocaleString()}`)
+  return (
+    <div className="desktop-cell desktop-cell--salary">
+      <Field label="Role" value={jobTitle} />
+      <Field label="Location" value={location || 'n/a'} />
+      <Field label="Min" value={fmt(minSalary)} />
+      <Field label="Average" value={fmt(avgSalary)} />
+      <Field label="Max" value={fmt(maxSalary)} />
+    </div>
+  )
+}
+
+interface WebSearchCellProps {
+  title: string
+  url?: string
+  snippet?: string
+}
+
+export function WebSearchCell({ title, url, snippet }: WebSearchCellProps) {
+  return (
+    <div className="desktop-cell desktop-cell--search">
+      <Field label="Title" value={title} />
+      {snippet ? <Field label="Snippet" value={snippet} /> : null}
+      {url ? (
+        <a className="cell-link" href={url} target="_blank" rel="noreferrer">
+          Open link
         </a>
       ) : null}
     </div>
