@@ -1,6 +1,8 @@
 import { FormEvent, useMemo, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { parseFunctionReturn, type CardData } from './functionReturnParsers'
+import { JobCell, CourseCell, SalaryCell, WebSearchCell } from './cells'
 
 type MessageType =
   | 'USER'
@@ -15,6 +17,7 @@ interface ChatMessage {
   id: string
   type: MessageType
   content: string
+  cards?: CardData[]
 }
 
 interface SessionInfoChunk {
@@ -150,11 +153,15 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
 
+  const hasCards = (msg: ChatMessage) =>
+    msg.cards !== undefined && msg.cards.length > 0
+
   const hiddenDebugCount = useMemo(
     () =>
       messages.filter(
         (msg) =>
-          msg.type === 'FUNCTION_CALL' || msg.type === 'FUNCTION_RETURN',
+          msg.type === 'FUNCTION_CALL' ||
+          (msg.type === 'FUNCTION_RETURN' && !hasCards(msg)),
       ).length,
     [messages],
   )
@@ -162,8 +169,9 @@ export default function App() {
   const visibleMessages = useMemo(
     () =>
       messages.filter((msg) => {
-        if (msg.type === 'FUNCTION_CALL' || msg.type === 'FUNCTION_RETURN') {
-          return debugMode
+        if (msg.type === 'FUNCTION_CALL') return debugMode
+        if (msg.type === 'FUNCTION_RETURN') {
+          return hasCards(msg) || debugMode
         }
         return true
       }),
@@ -291,12 +299,21 @@ export default function App() {
         }
 
         if (type === 'FUNCTION_CALL' || type === 'FUNCTION_RETURN') {
+          const rawContent = JSON.stringify(chunk)
+          const parsed =
+            type === 'FUNCTION_RETURN'
+              ? parseFunctionReturn(rawContent)
+              : null
+
           setMessages((prev) => [
             ...prev,
             {
               id: crypto.randomUUID(),
               type,
-              content: JSON.stringify(chunk),
+              content: rawContent,
+              ...(parsed && parsed.cards.length > 0
+                ? { cards: parsed.cards }
+                : {}),
             },
           ])
           return
@@ -416,7 +433,8 @@ export default function App() {
           const className =
             message.type === 'USER'
               ? 'msg user'
-              : message.type === 'FUNCTION_CALL' || message.type === 'FUNCTION_RETURN'
+              : message.type === 'FUNCTION_CALL' ||
+                  (message.type === 'FUNCTION_RETURN' && !hasCards(message))
                 ? 'msg debug'
                 : 'msg assistant'
 
@@ -424,6 +442,59 @@ export default function App() {
             <div key={message.id} className={className}>
               {message.type === 'USER' ? (
                 message.content
+              ) : hasCards(message) ? (
+                <div className="cards-inline">
+                  {message.cards!.map((card, i) => {
+                    switch (card.kind) {
+                      case 'job':
+                        return (
+                          <JobCell
+                            key={i}
+                            title={card.title}
+                            company={card.company}
+                            location={card.location}
+                            companyLogo={card.companyLogo}
+                            fitScore={card.fitScore}
+                            url={card.url}
+                            skills={card.skills}
+                          />
+                        )
+                      case 'course':
+                        return (
+                          <CourseCell
+                            key={i}
+                            title={card.title}
+                            provider={card.provider}
+                            level={card.level}
+                            rating={card.rating}
+                            price={card.price}
+                            url={card.url}
+                          />
+                        )
+                      case 'salary':
+                        return (
+                          <SalaryCell
+                            key={i}
+                            jobTitle={card.jobTitle}
+                            location={card.location}
+                            minSalary={card.minSalary}
+                            avgSalary={card.avgSalary}
+                            maxSalary={card.maxSalary}
+                            currency={card.currency}
+                          />
+                        )
+                      case 'web_search':
+                        return (
+                          <WebSearchCell
+                            key={i}
+                            title={card.title}
+                            url={card.url}
+                            snippet={card.snippet}
+                          />
+                        )
+                    }
+                  })}
+                </div>
               ) : (
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>
                   {message.content}

@@ -158,6 +158,14 @@ button:disabled {
   align-items: center;
 }
 
+.desktop-cell--salary {
+  grid-template-columns: 2fr 1.2fr 1fr 1fr 1fr;
+}
+
+.desktop-cell--search {
+  grid-template-columns: 1fr 2fr auto;
+}
+
 .cell-media {
   width: 56px;
   height: 56px;
@@ -209,6 +217,23 @@ button:disabled {
   color: #0f172a;
   font-size: 13px;
   text-decoration: underline;
+  white-space: nowrap;
+}
+
+.cell-skills {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 4px;
+}
+
+.skill-tag {
+  font-size: 11px;
+  background: #e2e8f0;
+  color: #334155;
+  padding: 2px 8px;
+  border-radius: 4px;
   white-space: nowrap;
 }
 
